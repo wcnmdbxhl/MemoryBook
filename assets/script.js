@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function() {
     if (CONFIG.bmob.secretKey) {
         try {
             Bmob.initialize(CONFIG.bmob.secretKey, CONFIG.bmob.apiSecurityCode);
-            loadMessagesToFeed();
+            // 页面加载时不急着拉取，等点开弹窗再拉取，节省流量
             loadVotes();
         } catch (e) { console.error("Bmob error:", e); }
     }
@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", function() {
     
     let photoList = (CONFIG.photoNames && CONFIG.photoNames.length > 0) ? CONFIG.photoNames : [];
     if (photoList.length === 0) {
-        for (let i = 1; i <= CONFIG.photoCount; i++) photoList.push(`${i}.jpeg`);
+        for (let i = 1; i <= CONFIG.photoCount; i++) photoList.push(`${i}.jpg`);
     }
 
     photoList.forEach((fileName, index) => {
@@ -79,24 +79,18 @@ document.addEventListener("DOMContentLoaded", function() {
 
     // --- 6. 翻页书初始化 (智能适配版) ---
     function initFlipBook(skipToMail) {
-        // 🔴 关键：自动检测是不是手机 (屏幕宽度 < 768)
+        // 自动检测是不是手机 (屏幕宽度 < 768)
         const isMobile = window.innerWidth < 768;
 
         window.pageFlipObj = new St.PageFlip(document.getElementById('book'), {
-            // 如果是手机，强制用单页(portrait)；电脑用双页
-            usePortrait: isMobile ? true : false, 
-
-            // 尺寸根据设备变化
+            usePortrait: isMobile ? true : false, // 手机单页，电脑双页
             width: isMobile ? 350 : 550,  
             height: isMobile ? 550 : 800, 
-
-            // 限制范围
             size: "stretch",
             minWidth: 300,
             maxWidth: isMobile ? 600 : 3000, 
             minHeight: 400,
             maxHeight: isMobile ? 800 : 2500,
-
             maxShadowOpacity: 0.5, 
             showCover: true, 
             mobileScrollSupport: false,
@@ -125,18 +119,21 @@ document.addEventListener("DOMContentLoaded", function() {
     }, 1000);
 });
 
-// --- 业务功能函数 ---
+// --- 业务功能函数 (已修复加载提示) ---
 
+// 1. 打开弹窗：强制刷新数据
 window.openLetterFeed = function() {
     document.getElementById('feed-modal').style.display = 'flex';
-    loadMessagesToFeed();
+    loadMessagesToFeed(); // 关键：打开时立即加载
 }
 
+// 2. 关闭弹窗：翻到下一页
 window.closeLetterFeed = function() {
     document.getElementById('feed-modal').style.display = 'none';
     if (window.pageFlipObj) window.pageFlipObj.flipNext(); 
 }
 
+// 3. 提交信件
 window.submitLetter = function() {
     if (!CONFIG.bmob.secretKey) return alert("未配置数据库");
     
@@ -150,39 +147,65 @@ window.submitLetter = function() {
         alert("投递成功！💌");
         input.value = '';
         localStorage.setItem('visited_memory_book', 'true');
-        openLetterFeed(); 
+        openLetterFeed(); // 投完直接看，会自动触发 loadMessagesToFeed
     }).catch(err => {
         alert("发送失败：" + err);
     });
 }
 
+// 4. 加载信件 (核心修改：增加 Loading 状态)
 function loadMessagesToFeed() {
     if (!CONFIG.bmob.secretKey) return;
+    
+    const container = document.getElementById('feed-container');
+    
+    // A. 先显示加载提示，避免屏幕一片黑
+    container.innerHTML = '<div style="color:#ddd; text-align:center; padding:80px 20px; font-size:1.1rem; line-height:2;">📡 正在接收云端信号...<br><span style="font-size:0.8rem; color:#888;">(如长时间未显示，请检查网络)</span></div>';
+
     const query = Bmob.Query("Letters");
     query.order("-createdAt"); 
     query.limit(50);
+    
     query.find().then(res => {
-        const container = document.getElementById('feed-container');
-        container.innerHTML = '';
+        container.innerHTML = ''; // 清空提示
+        
         if (res.length === 0) {
             container.innerHTML = '<div class="feed-card"><div class="feed-content-paper">还没有信件，做第一个吧！</div></div>';
             return;
         }
+        
         res.forEach(item => {
-            const date = new Date(item.createdAt);
-            const timeStr = `${date.getMonth()+1}月${date.getDate()}日`;
+            // 时间容错
+            let timeStr = "刚刚";
+            if(item.createdAt) {
+                const date = new Date(item.createdAt);
+                timeStr = `${date.getMonth()+1}月${date.getDate()}日`;
+            }
+            // 内容容错
+            const content = item.content || "（空白信件）";
+
             const card = document.createElement('div');
             card.className = 'feed-card';
             card.innerHTML = `
                 <div class="feed-content-paper">
-                    ${item.content}
+                    ${content}
                     <div class="feed-time">${timeStr}</div>
                 </div>`;
             container.appendChild(card);
         });
+    }).catch(err => {
+        // B. 错误处理：显示重试按钮
+        console.error(err);
+        container.innerHTML = `<div style="color:white; text-align:center; padding:80px 20px;">
+            ❌ 加载失败<br>
+            <span style="font-size:0.8rem; color:#aaa;">${err.error || "网络连接不稳定"}</span>
+            <br><br>
+            <button onclick="loadMessagesToFeed()" style="padding:8px 20px; border-radius:5px; border:none; background:#f4e4bc; color:#333;">点击重试</button>
+        </div>`;
     });
 }
 
+// 5. 投票逻辑
 window.vote = function(type) {
     if (!CONFIG.bmob.secretKey) return alert("未配置数据库");
     const query = Bmob.Query("Votes");
@@ -206,6 +229,7 @@ window.vote = function(type) {
     });
 }
 
+// 6. 加载票数
 window.loadVotes = function() {
     if (!CONFIG.bmob.secretKey) return;
     const query = Bmob.Query("Votes");
