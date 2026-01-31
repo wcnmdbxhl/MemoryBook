@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班级纪念册</title>
+    <link rel="stylesheet" href="assets/style.css">
+    
+    <script src="assets/Bmob-2.6.3.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.js"></script>
+</head>
+<body>
+
+    <div id="start-screen">
+        <div class="content">
+            <h1 id="landing-title">欢迎回来</h1>
+            <p>戴上耳机，点击按钮开启时光机</p>
+            <button id="btn-enter">开启回忆 (从头开始)</button>
+            <button id="btn-skip" style="display: none;" class="secondary-btn">我是老同学，直接去信箱</button>
+        </div>
+    </div>
+
+    <audio id="bgm" preload="auto"></audio>
+    <div id="music-control" class="playing">🎵</div>
+
+    <div class="book-container">
+        <div id="book">
+            <div class="page cover" data-density="hard">
+                <div class="page-content">
+                    <h2 id="book-title">...</h2>
+                    <h3 id="book-subtitle">...</h3>
+                </div>
+            </div>
+
+            <div class="page paper">
+                <div class="page-content">
+                    <h3>时光信箱</h3>
+                    <p>写完信会自动解锁“留言墙”哦</p>
+                    <textarea id="letter-input" class="letter-paper" placeholder="在这里写下你的心里话..."></textarea>
+                    
+                    <button class="action-btn" onclick="submitLetter()">✍️ 投递并查看大家的心声</button>
+                    <button class="text-link-btn" onclick="openLetterFeed()">👉 我已写过，直接看信</button>
+                </div>
+            </div>
+
+            <div class="page paper">
+                <div class="page-content">
+                    <h3>重聚投票</h3>
+                    <p>看完大家的信，想聚一聚吗？</p>
+                    <div class="vote-area">
+                        <button class="vote-btn" onclick="vote('yes')">🙋‍♂️ 我去!</button>
+                        <button class="vote-btn" onclick="vote('no')">🙅‍♂️ 下次一定</button>
+                    </div>
+                    <div id="vote-result">
+                        <p>想去: <span id="count-yes">0</span> 人</p>
+                        <p>不去: <span id="count-no">0</span> 人</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page cover" data-density="hard">
+                <div class="page-content">
+                    <h3>未完待续...</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="feed-modal" class="feed-overlay">
+        <div class="feed-header">
+            <span>大家的匿名信墙</span>
+            <button class="close-feed" onclick="closeLetterFeed()">×</button>
+        </div>
+        <div id="feed-container" class="feed-scroll-area">
+            </div>
+        <div class="feed-tip">上下滑动浏览 • 点击右上角关闭</div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="assets/script.js"></script>
+</body>
+</html>
