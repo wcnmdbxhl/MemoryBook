@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", function() {
     
     let photoList = (CONFIG.photoNames && CONFIG.photoNames.length > 0) ? CONFIG.photoNames : [];
     if (photoList.length === 0) {
-        for (let i = 1; i <= CONFIG.photoCount; i++) photoList.push(`${i}.jpg`);
+        for (let i = 1; i <= CONFIG.photoCount; i++) photoList.push(`${i}.jpeg`);
     }
 
     photoList.forEach((fileName, index) => {
